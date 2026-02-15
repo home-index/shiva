@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maha Shivaratri | Universal Access</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Orbitron:wght@500;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --void: #000000;
+            --star-white: #ffffff;
+            --neon-blue: #00f3ff;
+            --divine-gold: #ffd700;
+            --shakti-red: #ff004c;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--void);
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- THE CANVAS (Background Engine) --- */
+        #cosmos-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+        }
+
+        /* --- UI LAYERS --- */
+        .layer {
+            position: absolute;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1.5s ease;
+        }
+
+        /* --- PHASE 1: TEMPLE ACCESS --- */
+        #layer-access {
+            background: rgba(0, 0, 0, 0.8); /* Dark initial bg */
+        }
+
+        .scanner-btn {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 2px solid var(--neon-blue);
+            background: rgba(0, 243, 255, 0.05);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+            box-shadow: 0 0 20px var(--neon-blue);
+            transition: 0.3s;
+        }
+
+        .scanner-btn:hover {
+            box-shadow: 0 0 50px var(--neon-blue);
+            transform: scale(1.05);
+        }
+
+        .fingerprint {
+            font-size: 4rem;
+            animation: pulse 2s infinite;
+        }
+
+        .access-text {
+            margin-top: 30px;
+            font-size: 1.2rem;
+            letter-spacing: 4px;
+            color: var(--neon-blue);
+            text-transform: uppercase;
+        }
+
+        /* --- PHASE 2: THE QUESTION --- */
+        #layer-question {
+            display: none; /* Hidden initially */
+            opacity: 0;
+        }
+
+        .question-btn {
+            background: transparent;
+            border: 2px solid var(--star-white);
+            color: var(--star-white);
+            padding: 20px 50px;
+            font-size: 1.5rem;
+            font-family: 'Cinzel', serif;
+            text-transform: uppercase;
+            cursor: pointer;
+            letter-spacing: 3px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s;
+            backdrop-filter: blur(5px);
+        }
+
+        .question-btn:hover {
+            background: var(--star-white);
+            color: black;
+            box-shadow: 0 0 40px var(--star-white);
+        }
+
+        /* --- PHASE 3: PARABRAHM ENERGY --- */
+        #layer-divine {
+            display: none;
+            opacity: 0;
+            background: radial-gradient(circle at center, rgba(255, 215, 0, 0.2) 0%, rgba(0,0,0,0) 70%);
+        }
+
+        .om-symbol {
+            font-size: 10rem; /* Massive */
+            color: transparent;
+            background: linear-gradient(to bottom, #fff, var(--divine-gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 30px var(--divine-gold));
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .energy-text {
+            font-family: 'Cinzel', serif;
+            font-size: 2rem;
+            margin-top: 20px;
+            color: var(--divine-gold);
+            text-shadow: 0 0 20px var(--shakti-red);
+            text-align: center;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes pulse {
+            0% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+            100% { opacity: 0.5; transform: scale(1); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 30px var(--divine-gold)); }
+            50% { transform: translateY(-20px); filter: drop-shadow(0 0 60px var(--divine-gold)); }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .om-symbol { font-size: 6rem; }
+            .energy-text { font-size: 1.5rem; }
+            .scanner-btn { width: 120px; height: 120px; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="cosmos-canvas"></canvas>
+
+    <div id="layer-access" class="layer">
+        <div class="scanner-btn" onclick="startSequence()">
+            <div class="fingerprint">🕉️</div>
+        </div>
+        <div class="access-text">Initiate Sequence</div>
+    </div>
+
+    <div id="layer-question" class="layer">
+        <button class="question-btn" onclick="enterParabrahm()">Really, Do you want it?</button>
+    </div>
+
+    <div id="layer-divine" class="layer">
+        <div class="om-symbol">🕉️</div>
+        <h1 class="energy-text">PARABRAHM SHIVOHAM</h1>
+        <p style="color: #ccc; margin-top:10px; font-family:'Cinzel';">The Energy is Infinite.</p>
+    </div>
+
+    <script>
+        // --- GRAPHICS ENGINE ---
+        const canvas = document.getElementById('cosmos-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let animationId;
+        
+        // State: 'static', 'warp', 'divine'
+        let visualState = 'static'; 
+
+        // Resize Handling
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- PARTICLE SYSTEM ---
+        let particles = [];
+        const starCount = 400;
+
+        class Star {
+            constructor() {
+                this.init();
+            }
+
+            init() {
+                this.x = (Math.random() - 0.5) * width; // Center 0,0 relative
+                this.y = (Math.random() - 0.5) * height;
+                this.z = Math.random() * width; // Depth
+                this.pz = this.z; // Previous Z for trail effect
+            }
+
+            update(speed) {
+                this.z -= speed;
+                if (this.z < 1) {
+                    this.init();
+                    this.z = width;
+                    this.pz = this.z;
+                }
+            }
+
+            draw() {
+                // Perspective projection
+                let sx = (this.x / this.z) * width/2 + width/2;
+                let sy = (this.y / this.z) * height/2 + height/2;
+
+                // Previous position (for warp streaks)
+                let px = (this.x / this.pz) * width/2 + width/2;
+                let py = (this.y / this.pz) * height/2 + height/2;
+
+                this.pz = this.z;
+
+                if (visualState === 'warp') {
+                    // Draw Streak (Warp Speed)
+                    ctx.beginPath();
+                    ctx.moveTo(px, py);
+                    ctx.lineTo(sx, sy);
+                    ctx.strokeStyle = `rgba(0, 243, 255, ${1 - this.z/width})`;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                } else if (visualState === 'divine') {
+                    // Gold Particles moving gently
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, Math.random() * 3, 0, Math.PI*2);
+                    ctx.fillStyle = `rgba(255, 215, 0, ${1 - this.z/width})`;
+                    ctx.fill();
+                } else {
+                    // Static Stars
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, 1.5, 0, Math.PI*2);
+                    ctx.fillStyle = "white";
+                    ctx.fill();
+                }
+            }
+        }
+
+        // Initialize Stars
+        for(let i=0; i<starCount; i++) particles.push(new Star());
+
+        // --- RENDER LOOP ---
+        function animate() {
+            // Trail effect background
+            if(visualState === 'warp') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'; // Long trails
+            } else if (visualState === 'divine') {
+                ctx.fillStyle = 'rgba(20, 0, 0, 0.1)'; // Reddish dark for Shiva energy
+            } else {
+                ctx.fillStyle = 'rgba(0, 0, 0, 1)';
+            }
+            
+            ctx.fillRect(0, 0, width, height);
+            
+            // Speed Settings
+            let speed = 2; // Default static drift
+            if (visualState === 'warp') speed = 30; // Fast
+            if (visualState === 'divine') speed = 5; // Flowing
+
+            // Draw Center of Light for Divine Mode
+            if(visualState === 'divine') {
+                const gradient = ctx.createRadialGradient(width/2, height/2, 10, width/2, height/2, width/1.5);
+                gradient.addColorStop(0, "rgba(255, 215, 0, 0.3)"); // Gold Center
+                gradient.addColorStop(0.5, "rgba(255, 0, 76, 0.1)"); // Red Middle
+                gradient.addColorStop(1, "transparent");
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0,0,width,height);
+            }
+
+            particles.forEach(p => {
+                p.update(speed);
+                p.draw();
+            });
+
+            animationId = requestAnimationFrame(animate);
+        }
+        animate();
+
+        // --- INTERACTION LOGIC ---
+        
+        // Step 1: Click "Access" -> Start Warp -> Wait 5s
+        function startSequence() {
+            // 1. Hide Access Screen
+            const accessLayer = document.getElementById('layer-access');
+            accessLayer.style.opacity = '0';
+            setTimeout(() => { accessLayer.style.display = 'none'; }, 1000);
+
+            // 2. Trigger Warp Speed
+            visualState = 'warp';
+
+            // 3. Wait 5 Seconds, then show Question
+            setTimeout(() => {
+                const questionLayer = document.getElementById('layer-question');
+                questionLayer.style.display = 'flex';
+                // Trigger Reflow
+                void questionLayer.offsetWidth; 
+                questionLayer.style.opacity = '1';
+                
+                // Slow down warp slightly so user can read
+                visualState = 'static'; 
+            }, 5000);
+        }
+
+        // Step 2: Click "Really?" -> Enter Parabrahm
+        function enterParabrahm() {
+            // 1. Hide Question Screen
+            const questionLayer = document.getElementById('layer-question');
+            questionLayer.style.opacity = '0';
+            setTimeout(() => { questionLayer.style.display = 'none'; }, 500);
+
+            // 2. Change Visuals to Divine Energy
+            visualState = 'divine';
+
+            // 3. Show Divine Layer
+            const divineLayer = document.getElementById('layer-divine');
+            divineLayer.style.display = 'flex';
+            void divineLayer.offsetWidth;
+            divineLayer.style.opacity = '1';
+            divineLayer.style.transform = 'scale(1)';
+            
+            // 4. Flash Effect
+            document.body.style.backgroundColor = 'white';
+            setTimeout(() => {
+                document.body.style.transition = 'background-color 2s';
+                document.body.style.backgroundColor = 'black';
+            }, 100);
+        }
+
+    </script>
+</body>
+</html>
